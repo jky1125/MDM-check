@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /teams/{code}/config/roster {
+      allow read: if request.auth != null && code.size() == 20;
+      allow create, update: if request.auth != null && code.size() == 20
+        && request.resource.data.keys().hasOnly(['names'])
+        && request.resource.data.names is list && request.resource.data.names.size() <= 200;
+    }
+    match /teams/{code}/members/{uid} {
+      allow read: if request.auth != null && code.size() == 20;
+      allow create, update: if request.auth != null && request.auth.uid == uid && code.size() == 20
+        && request.resource.data.keys().hasOnly(['name','state','at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 20
+        && request.resource.data.state in ['locked','suspect','open']
+        && request.resource.data.at is number;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

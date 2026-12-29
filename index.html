@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>카메라 잠금 현황</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--card:#8881}
+*{box-sizing:border-box}
+body{font-family:-apple-system,Roboto,sans-serif;max-width:520px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 14px 30px}
+h1{font-size:21px}h2{font-size:16px;margin-top:24px}
+button,input{font:inherit;font-size:16px;border:0;border-radius:12px;padding:12px;background:var(--card);color:inherit}
+input,textarea{width:100%;margin-bottom:8px}
+textarea{font:inherit;font-size:16px;border:0;border-radius:12px;padding:12px;background:var(--card);color:inherit;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}
+th,td{border:1px solid #8884;padding:7px 4px;text-align:center;overflow-wrap:anywhere}th{background:var(--card)}
+tr.no td{background:#ff950022}
+#me{text-align:center;font-size:28px;font-weight:700;padding:26px;border-radius:18px;background:var(--card);margin-bottom:8px}
+.locked{color:#ff3b30}.suspect{color:#ff9500}.open{color:#28a745}
+.row{display:flex;gap:8px;margin-bottom:8px}.row button{flex:1}
+#check{width:100%;background:#007aff;color:#fff}
+small{opacity:.6;font-size:12px}code{overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;display:block;margin:8px 0}
+</style>
+</head>
+<body>
+<h1>카메라 잠금 현황</h1>
+<input id="name" placeholder="내 이름" maxlength="20">
+<div id="me" role="status">확인 전</div>
+<button id="check">지금 확인</button>
+<p><small>카메라를 1초 이내로 켰다 끕니다. 사진·영상은 저장하거나 보내지 않습니다.</small></p>
+<div class="row"><button data-set="locked">🔒 잠김으로 알림</button><button data-set="open">🔓 해제로 알림</button></div>
+<h2>팀 현황</h2>
+<p><small id="net"></small></p>
+<p id="sum"></p>
+<table><thead><tr><th>No</th><th>이름</th><th>확인</th><th>상태</th><th>시간</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="row"><button id="csv">표 복사 (엑셀용)</button></div>
+<details><summary>인원 명단 편집</summary>
+<textarea id="roster" rows="8" placeholder="한 줄에 한 명씩 붙여넣기"></textarea>
+<div class="row"><button id="saveRoster">명단 저장</button></div></details>
+<h2>팀 코드</h2>
+<code id="code"></code>
+<div class="row"><button id="copy">코드 보내기</button></div>
+<input id="join" placeholder="받은 팀 코드 붙여넣기" autocapitalize="off" spellcheck="false">
+<div class="row"><button id="joinBtn">팀 참여</button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
