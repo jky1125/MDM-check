@@ -10,36 +10,13 @@ set('team', code);
 let mine = null, publish = async () => {}, busy = false;
 
 const fmt = t => new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-let members = [], rows = [];
-let roster = (get('roster') || '').split('\n').filter(Boolean);
-const clean = text => [...new Set(text.split('\n').map(n => n.trim().slice(0, 20)).filter(Boolean))].slice(0, 200);
-
-function table() {
-  const today = new Date().toDateString();
-  const latest = new Map();
-  [...members].sort((a, b) => a.at - b.at).forEach(m => latest.set(m.name, m));
-  const extra = [...latest.keys()].filter(n => !roster.includes(n));
-  rows = [...roster, ...extra].map((name, i) => {
-    const m = latest.get(name), done = !!m && new Date(m.at).toDateString() === today;
-    return [i + 1, roster.includes(name) ? name : `${name} (명단 외)`, done ? '✅' : '❌',
-      done ? LABEL[m.state] : '-', done ? new Date(m.at).toTimeString().slice(0, 5) : '-'];
-  });
-  $('rows').replaceChildren(...rows.map(r => {
-    const tr = document.createElement('tr');
-    if (r[2] === '❌') tr.className = 'no';
-    r.forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
-    return tr;
+function showList(list) {
+  $('list').replaceChildren(...list.sort((a, b) => b.at - a.at).map(m => {
+    const li = document.createElement('li'), n = document.createElement('span'), s = document.createElement('span'), t = document.createElement('small');
+    n.textContent = m.name; s.textContent = LABEL[m.state] + ' '; s.className = m.state;
+    t.textContent = fmt(m.at); s.append(t); li.append(n, s); return li;
   }));
-  const done = rows.slice(0, roster.length).filter(r => r[2] === '✅').length;
-  $('sum').textContent = roster.length ? `오늘 확인 ${done} / ${roster.length}명 · 미확인 ${roster.length - done}명` : '아래 "인원 명단 편집"에 명단을 넣어주세요';
 }
-function showList(list) { members = list; table(); }
-function showRoster(names) {
-  roster = names; set('roster', names.join('\n'));
-  if (document.activeElement !== $('roster')) $('roster').value = names.join('\n');
-  table();
-}
-let saveRoster = async names => showRoster(names);
 function show() {
   $('me').textContent = mine ? LABEL[mine.state] : '확인 전';
   $('me').className = mine?.state || '';
@@ -69,19 +46,6 @@ async function check() {
 }
 
 $('check').onclick = check;
-showRoster(roster);
-$('saveRoster').onclick = async () => {
-  const names = clean($('roster').value);
-  if (!confirm(`명단 ${names.length}명으로 저장할까요? 팀 전체에 적용됩니다.`)) return;
-  await ready;
-  try { await saveRoster(names); alert('저장했습니다'); } catch { alert('저장 실패: 연결과 설정을 확인하세요'); }
-};
-$('csv').onclick = async () => {
-  const text = [['No', '이름', '확인', '상태', '시간'], ...rows].map(r => r.join('\t')).join('\n');
-  try { await navigator.clipboard.writeText(text); alert('복사했습니다. 엑셀에 붙여넣으세요'); } catch { alert('복사할 수 없습니다'); }
-};
-// 날짜가 바뀌면 표 갱신
-setInterval(table, 60000);
 document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => report(b.dataset.set));
 $('name').value = get('name') || '';
 $('name').onchange = () => { set('name', $('name').value.trim()); if (mine) report(mine.state); };
@@ -108,10 +72,6 @@ async function connect() {
   const { user } = await auth.signInAnonymously(auth.getAuth(app));
   const col = fs.collection(fs.getFirestore(app), 'teams', code, 'members');
   publish = m => fs.setDoc(fs.doc(col, user.uid), m);
-  const ref = fs.doc(fs.getFirestore(app), 'teams', code, 'config', 'roster');
-  saveRoster = async names => { await fs.setDoc(ref, { names }); };
-  fs.onSnapshot(ref, d => { if (d.exists()) showRoster(d.data().names); },
-    () => $('net').textContent = '명단 불러오기 실패: 규칙을 확인하세요');
   fs.onSnapshot(col, { includeMetadataChanges: true }, s => {
     $('net').textContent = s.metadata.fromCache || s.metadata.hasPendingWrites ? '동기화 대기 중 (최신이 아닐 수 있음)' : '실시간 공유 중';
     showList(s.docs.map(d => d.data()));
